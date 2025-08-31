@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Healthcare Chatbot</title>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  
+</head>
+<body>
+  <div class="chat-container">
+    <div style="text-align: right; margin: 10px 0;">
+      <a href="/history">
+        <button style="padding: 8px 16px; font-size: 16px; cursor: pointer; background-color: #38a169; color: white; border: none; border-radius: 4px;">Chat History</button>
+      </a>
+    </div>
+    <div class="bg-green-600 text-white text-center py-4 text-xl font-bold">
+      🩺 Healthcare Assistant
+    </div>
+    <div id="chat-box" class="chat-box">
+      <div class="bot-msg">
+        <div class="msg">Hello! I’m your healthcare assistant. How are you feeling today? 😊</div>
+      </div>
+    </div>
+    <div class="input-area">
+      <input id="user-input" type="text" placeholder="Type your message here...">
+      <button onclick="sendMessage()">Send</button>
+    </div>
+  </div>
+
+  <script>
+    const chatBox = document.getElementById("chat-box");
+    const userInput = document.getElementById("user-input");
+
+    function appendMessage(content, sender) {
+      const msgDiv = document.createElement("div");
+      msgDiv.classList.add(sender === "bot" ? "bot-msg" : "user-msg");
+      msgDiv.innerHTML = `<div class="msg">${content}</div>`;
+      chatBox.appendChild(msgDiv);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function sendMessage() {
+      const message = userInput.value.trim();
+      if (!message) return;
+
+      appendMessage(message, "user");
+      userInput.value = "";
+
+      // Show typing indicator
+      const typingDiv = document.createElement("div");
+      typingDiv.classList.add("typing");
+      typingDiv.innerText = "Healthcare Assistant is typing...";
+      chatBox.appendChild(typingDiv);
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      try {
+        const res = await fetch("/get", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message })
+        });
+        const data = await res.json();
+
+        // Remove typing indicator
+        typingDiv.remove();
+
+        appendMessage(data.response, "bot");
+      } catch (err) {
+        typingDiv.remove();
+        appendMessage("⚠️ Error connecting to server. Please try again.", "bot");
+      }
+    }
+
+    userInput.addEventListener("keypress", function(e) {
+      if (e.key === "Enter") {
+        sendMessage();
+      }
+    });
+  </script>
+</body>
+</html>
+
